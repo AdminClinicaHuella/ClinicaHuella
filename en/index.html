@@ -1242,7 +1242,20 @@
 
         <div class="contact-grid">
           <div class="contact-card">
-            <form id="contact-form" novalidate>
+            <form
+              id="contact-form"
+              action="https://formspree.io/f/xvznjdvb"
+              method="POST"
+              novalidate
+            >
+              <input
+                type="text"
+                name="_gotcha"
+                class="honeypot"
+                tabindex="-1"
+                autocomplete="off"
+                aria-hidden="true"
+              />
               <div class="field">
                 <label for="f-name">Name</label>
                 <input

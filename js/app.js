@@ -25,6 +25,8 @@ const TEXTS = {
     sending: "Enviando...",
     error: "Hubo un problema al enviar. Inténtalo de nuevo o llámanos.",
     consent: "Debes aceptar la política de privacidad.",
+    consentYes: "Aceptado",
+    consentNo: "No aceptado",
     thanksUrl: "/gracias/",
     photo: "Foto",
   },
@@ -33,6 +35,8 @@ const TEXTS = {
     sending: "Sending...",
     error: "Something went wrong. Please try again or call us.",
     consent: "You must accept the privacy policy.",
+    consentYes: "Accepted",
+    consentNo: "Not accepted",
     thanksUrl: "/en/thank-you/",
     photo: "Photo",
   },
@@ -91,6 +95,7 @@ function setupForm() {
   const status = document.getElementById("contact-status");
   const submitBtn = document.getElementById("contact-submit");
   const consent = document.getElementById("f-consent");
+  let enviando = false;
 
   // El botón solo se activa cuando el formulario está completo
   function checkFormValid() {
@@ -106,8 +111,16 @@ function setupForm() {
   form.addEventListener("change", checkFormValid);
   checkFormValid();
 
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    enviando = false;
+    submitBtn.textContent = TEXTS.send;
+    checkFormValid();
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (enviando) return;
 
     const data = {
       name: form.name.value.trim(),
@@ -116,7 +129,14 @@ function setupForm() {
       message: form.message.value.trim(),
       // Para saber en qué idioma escribió quien nos contacta
       language: LANG,
+      _gotcha: form.elements._gotcha ? form.elements._gotcha.value : "",
+      consent:
+        consent && consent.checked
+          ? `${TEXTS.consentYes} ${new Date().toISOString()}`
+          : TEXTS.consentNo,
     };
+
+    data._subject = `Web Huella · ${data.name} · ${new Date().toLocaleString("es-ES")}`;
 
     if (!data.name || !data.email || !data.message) return;
 
@@ -127,6 +147,7 @@ function setupForm() {
       return;
     }
 
+    enviando = true;
     status.hidden = true;
     submitBtn.disabled = true;
     submitBtn.textContent = TEXTS.sending;
@@ -143,6 +164,7 @@ function setupForm() {
       window.location.assign(TEXTS.thanksUrl);
     } catch (err) {
       // Solo el error se muestra aquí; el éxito ya ha navegado fuera
+      enviando = false;
       status.textContent = TEXTS.error;
       status.className = "form-status error";
       status.hidden = false;
@@ -380,10 +402,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  setupMenu();
-  setupForm();
-  setupGallery();
-  setupLightbox();
-  setupMapConsent();
-  setupTeamModal();
+  const arrancar = (fn) => {
+    try {
+      fn();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  arrancar(setupForm);
+  arrancar(setupMenu);
+  arrancar(setupGallery);
+  arrancar(setupLightbox);
+  arrancar(setupMapConsent);
+  arrancar(setupTeamModal);
 });
